@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cleaning Business Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen">
+
+  <!-- Header & Navigation -->
+  <header class="bg-indigo-700 text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <h1 class="text-2xl font-bold">SparkleOps Manager</h1>
+      <nav class="flex gap-2 bg-indigo-800 p-1 rounded-lg">
+        <button onclick="switchTab('payroll')" id="tab-payroll" class="tab-btn px-4 py-2 rounded-md font-medium text-sm transition">Payroll & Staff</button>
+        <button onclick="switchTab('apartments')" id="tab-apartments" class="tab-btn px-4 py-2 rounded-md font-medium text-sm transition">Apartments Cleaned</button>
+        <button onclick="switchTab('inventory')" id="tab-inventory" class="tab-btn px-4 py-2 rounded-md font-medium text-sm transition">Consumables & Costs</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto p-4 sm:p-6">
+
+    <!-- 1. PAYROLL & EMPLOYEES TAB -->
+    <section id="payroll-sec" class="tab-content space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Add Employee Form -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="text-lg font-bold mb-4 text-indigo-900">Add New Employee</h2>
+          <form id="emp-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Name</label>
+              <input type="text" id="emp-name" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Hourly Rate ($)</label>
+              <input type="number" step="0.5" id="emp-rate" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Pay Per Apartment Bonus ($)</label>
+              <input type="number" step="0.5" id="emp-per-apt" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded transition">Save Employee</button>
+          </form>
+        </div>
+
+        <!-- Log Shift/Work Form -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="text-lg font-bold mb-4 text-indigo-900">Log Hours & Apartments</h2>
+          <form id="work-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Employee</label>
+              <select id="work-emp-select" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Hours Worked</label>
+              <input type="number" step="0.1" id="work-hours" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Apartments Cleaned</label>
+              <input type="number" id="work-apts" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2 rounded transition">Log Shift</button>
+          </form>
+        </div>
+
+        <!-- Summary Widget -->
+        <div class="bg-indigo-900 text-white p-5 rounded-xl shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-lg font-bold mb-2">Total Payroll Estimate</h2>
+            <p class="text-xs text-indigo-200">Total pay calculated across all logged shifts.</p>
+          </div>
+          <div class="my-4">
+            <span id="total-payroll" class="text-4xl font-extrabold">$0.00</span>
+          </div>
+          <button onclick="clearShiftLogs()" class="text-xs text-indigo-200 underline hover:text-white self-start">Reset Shift Records</button>
+        </div>
+      </div>
+
+      <!-- Employee List & Payroll Summary -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <h3 class="font-bold text-slate-700 mb-3">Staff List & Rate Configuration</h3>
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="pb-2">Name</th>
+              <th class="pb-2">Hourly Rate</th>
+              <th class="pb-2">Per-Apt Rate</th>
+              <th class="pb-2">Total Hours</th>
+              <th class="pb-2">Total Apts</th>
+              <th class="pb-2">Total Pay</th>
+            </tr>
+          </thead>
+          <tbody id="payroll-table" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+
+    <!-- 2. APARTMENTS CLEANED TAB -->
+    <section id="apartments-sec" class="tab-content space-y-6 hidden">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Log Completed Job -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 md:col-span-1">
+          <h2 class="text-lg font-bold mb-4 text-indigo-900">Log Apartment Job</h2>
+          <form id="job-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Building/Apt #</label>
+              <input type="text" id="job-unit" required placeholder="e.g., Apt 4B - Oak St" class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Date Cleaned</label>
+              <input type="date" id="job-date" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Assigned Cleaner</label>
+              <select id="job-emp-select" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Client Charge / Revenue ($)</label>
+              <input type="number" step="0.5" id="job-price" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded transition">Save Job Record</button>
+          </form>
+        </div>
+
+        <!-- Completed Jobs Table -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 md:col-span-2 overflow-x-auto">
+          <h2 class="text-lg font-bold mb-4 text-indigo-900">Job History</h2>
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="pb-2">Date</th>
+                <th class="pb-2">Unit</th>
+                <th class="pb-2">Cleaner</th>
+                <th class="pb-2">Revenue</th>
+              </tr>
+            </thead>
+            <tbody id="jobs-table" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 3. CONSUMABLES & COSTS TAB -->
+    <section id="inventory-sec" class="tab-content space-y-6 hidden">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Add Stock Item Form -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <h2 class="text-lg font-bold mb-4 text-indigo-900">Add Supply Item</h2>
+          <form id="item-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Item Name</label>
+              <input type="text" id="item-name" placeholder="e.g., All-Purpose Spray" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Quantity in Stock</label>
+              <input type="number" id="item-qty" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Unit Cost ($)</label>
+              <input type="number" step="0.01" id="item-cost" required class="w-full p-2 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2 rounded transition">Save Item</button>
+          </form>
+        </div>
+
+        <!-- Inventory List Table -->
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 md:col-span-2 overflow-x-auto">
+          <h2 class="text-lg font-bold mb-4 text-indigo-900">Inventory Stock & Costs</h2>
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="pb-2">Item</th>
+                <th class="pb-2">Stock Level</th>
+                <th class="pb-2">Unit Cost</th>
+                <th class="pb-2">Total Value</th>
+                <th class="pb-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- App Script Logic -->
+  <script>
+    // State Management via localStorage
+    let store = {
+      employees: JSON.parse(localStorage.getItem('cleaning_employees')) || [],
+      shifts: JSON.parse(localStorage.getItem('cleaning_shifts')) || [],
+      jobs: JSON.parse(localStorage.getItem('cleaning_jobs')) || [],
+      inventory: JSON.parse(localStorage.getItem('cleaning_inventory')) || []
+    };
+
+    function saveData() {
+      localStorage.setItem('cleaning_employees', JSON.stringify(store.employees));
+      localStorage.setItem('cleaning_shifts', JSON.stringify(store.shifts));
+      localStorage.setItem('cleaning_jobs', JSON.stringify(store.jobs));
+      localStorage.setItem('cleaning_inventory', JSON.stringify(store.inventory));
+      render();
+    }
+
+    // Navigation Switches
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('bg-indigo-600', 'text-white'));
+      
+      document.getElementById(`${tab}-sec`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      activeBtn.classList.add('bg-indigo-600', 'text-white');
+    }
+
+    // Event Listeners
+    document.getElementById('emp-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      store.employees.push({
+        id: Date.now(),
+        name: document.getElementById('emp-name').value,
+        rate: parseFloat(document.getElementById('emp-rate').value),
+        bonus: parseFloat(document.getElementById('emp-per-apt').value)
+      });
+      e.target.reset();
+      saveData();
+    });
+
+    document.getElementById('work-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      store.shifts.push({
+        empId: parseInt(document.getElementById('work-emp-select').value),
+        hours: parseFloat(document.getElementById('work-hours').value),
+        apts: parseInt(document.getElementById('work-apts').value)
+      });
+      e.target.reset();
+      saveData();
+    });
+
+    document.getElementById('job-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      store.jobs.push({
+        unit: document.getElementById('job-unit').value,
+        date: document.getElementById('job-date').value,
+        empId: parseInt(document.getElementById('job-emp-select').value),
+        price: parseFloat(document.getElementById('job-price').value)
+      });
+      e.target.reset();
+      saveData();
+    });
+
+    document.getElementById('item-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      store.inventory.push({
+        id: Date.now(),
+        name: document.getElementById('item-name').value,
+        qty: parseInt(document.getElementById('item-qty').value),
+        cost: parseFloat(document.getElementById('item-cost').value)
+      });
+      e.target.reset();
+      saveData();
+    });
+
+    function adjustStock(id, amount) {
+      const item = store.inventory.find(i => i.id === id);
+      if (item) {
+        item.qty = Math.max(0, item.qty + amount);
+        saveData();
+      }
+    }
+
+    function clearShiftLogs() {
+      if (confirm("Reset current shift logs for payroll?")) {
+        store.shifts = [];
+        saveData();
+      }
+    }
+
+    // Render Logic
+    function render() {
+      // Render Employee Dropdowns
+      const empSelects = [document.getElementById('work-emp-select'), document.getElementById('job-emp-select')];
+      empSelects.forEach(select => {
+        select.innerHTML = store.employees.map(e => `<option value="${e.id}">${e.name}</option>`).join('') || '<option value="">Add employee first</option>';
+      });
+
+      // Render Payroll
+      let totalPayrollSum = 0;
+      const payrollTable = document.getElementById('payroll-table');
+      payrollTable.innerHTML = store.employees.map(emp => {
+        const empShifts = store.shifts.filter(s => s.empId === emp.id);
+        const hours = empShifts.reduce((acc, s) => acc + s.hours, 0);
+        const apts = empShifts.reduce((acc, s) => acc + s.apts, 0);
+        const totalPay = (hours * emp.rate) + (apts * emp.bonus);
+        totalPayrollSum += totalPay;
+
+        return `
+          <tr>
+            <td class="py-2 font-medium">${emp.name}</td>
+            <td class="py-2">$${emp.rate.toFixed(2)}/hr</td>
+            <td class="py-2">$${emp.bonus.toFixed(2)}/apt</td>
+            <td class="py-2">${hours.toFixed(1)} hrs</td>
+            <td class="py-2">${apts}</td>
+            <td class="py-2 font-bold text-emerald-600">$${totalPay.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+      document.getElementById('total-payroll').innerText = `$${totalPayrollSum.toFixed(2)}`;
+
+      // Render Jobs History
+      const jobsTable = document.getElementById('jobs-table');
+      jobsTable.innerHTML = store.jobs.map(j => {
+        const emp = store.employees.find(e => e.id === j.empId);
+        return `
+          <tr>
+            <td class="py-2">${j.date}</td>
+            <td class="py-2 font-medium">${j.unit}</td>
+            <td class="py-2">${emp ? emp.name : 'Unknown'}</td>
+            <td class="py-2 text-indigo-600 font-medium">$${j.price.toFixed(2)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Render Inventory
+      const invTable = document.getElementById('inventory-table');
+      invTable.innerHTML = store.inventory.map(item => `
+        <tr>
+          <td class="py-2 font-medium">${item.name}</td>
+          <td class="py-2">${item.qty}</td>
+          <td class="py-2">$${item.cost.toFixed(2)}</td>
+          <td class="py-2 font-bold text-slate-700">$${(item.qty * item.cost).toFixed(2)}</td>
+          <td class="py-2 space-x-1">
+            <button onclick="adjustStock(${item.id}, 1)" class="px-2 py-0.5 bg-slate-200 rounded text-xs font-bold hover:bg-slate-300">+</button>
+            <button onclick="adjustStock(${item.id}, -1)" class="px-2 py-0.5 bg-slate-200 rounded text-xs font-bold hover:bg-slate-300">-</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Initial setup
+    switchTab('payroll');
+    render();
+  </script>
+</body>
+</html>
